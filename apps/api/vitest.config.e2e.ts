@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -6,5 +7,10 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    testTimeout: 20000,
+    fileParallelism: false, // test files share one database: run them one at a time
+    env: {
+      DATABASE_URL: 'postgresql://revenueai:revenueai@localhost:55101/billing_test',
+    },
   },
 });

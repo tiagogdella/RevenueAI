@@ -68,6 +68,7 @@ model Order {
   customerId   Int?
   customer     Customer?   @relation(fields: [customerId], references: [id])
   status       OrderStatus @default(DRAFT)
+  questions    String[]    @default([])
   createdAt    DateTime    @default(now())
   items        OrderItem[]
   invoice      Invoice?

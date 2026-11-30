@@ -1,28 +1,36 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Param, ParseIntPipe } from '@nestjs/common';
 import { z } from 'zod';
 import { Channel } from '../generated/prisma/client.js';
-import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderInterpreterService } from './order-interpreter.service.js';
 import { InterpretBody } from './order.schema.js';
+import { OrdersService } from './orders.service.js';
 
-const createOrderSchema = z.object({
-  text: z.string().trim().min(3),
+// Same text rules as /interpret, plus the channel
+const CreateOrderBody = InterpretBody.extend({
   channel: z.enum(Channel).default(Channel.TEXT),
 });
-type CreateOrderInput = z.infer<typeof createOrderSchema>;
+type CreateOrderBody = z.infer<typeof CreateOrderBody>;
 
 @Controller('orders')
 export class OrdersController {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly orders: OrdersService,
     private readonly interpreter: OrderInterpreterService,
   ) {}
 
   @Post()
-  create(@Body({ schema: createOrderSchema }) body: CreateOrderInput) {
-    return this.prisma.order.create({
-      data: { channel: body.channel, originalText: body.text },
-    });
+  create(@Body({ schema: CreateOrderBody }) body: CreateOrderBody) {
+    return this.orders.createDraft(body.text, body.channel);
+  }
+
+  @Get('drafts')
+  drafts() {
+    return this.orders.listDrafts();
+  }
+
+  @Post(':id/approve')
+  approve(@Param('id', ParseIntPipe) id: number) {
+    return this.orders.approve(id);
   }
 
   @Post('interpret')
