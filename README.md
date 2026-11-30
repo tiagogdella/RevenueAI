@@ -83,6 +83,10 @@ Source: [docs/c4-context.mmd](docs/c4-context.mmd)
 | Local infra / CI | Docker Compose, GitHub Actions |
 | Deploy | Vercel (UI), Railway (API), Neon (Postgres) |
 
+### NF-e schemas
+
+The XML is validated against the official NF-e 4.00 schemas from the Portal Nacional da NF-e, package **PL_010h v1.03**, stored in [apps/api/schemas/nfe/](apps/api/schemas/nfe/).
+
 ## Repository layout
 
 ```
