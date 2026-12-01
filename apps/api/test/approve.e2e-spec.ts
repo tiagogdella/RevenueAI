@@ -83,7 +83,10 @@ describe('POST /orders/:id/approve', () => {
 
     expect(await balance()).toBe(60);
     expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('APPROVED');
-    expect(await prisma.invoice.findFirst({ where: { orderId: id } })).toMatchObject({ series: 1, number: 1 });
+    const invoice = await prisma.invoice.findFirstOrThrow({ where: { orderId: id } });
+    expect(invoice).toMatchObject({ series: 1, number: 1 });
+    expect(invoice.xml).toContain('<nfeProc'); // BR-25
+    expect(invoice.xml).toContain('<cStat>100</cStat>');  
   });
 
   it('never approves the same order twice (BR-13)', async () => {

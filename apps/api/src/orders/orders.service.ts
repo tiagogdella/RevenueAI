@@ -1,18 +1,22 @@
 import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from '@nestjs/common';
 import { Channel, OrderStatus, Prisma, type Product } from '../generated/prisma/client.js';
-import { NFE_GENERATOR, type NfeGenerator } from '../invoices/nfe-generator.js';
+import { accessKeyOf, ISSUER, type Issuer } from '../nfe/issuer.js';
+import { buildNfeXml, type NfeData } from '../nfe/nfe-builder.js';
+import { signNfe } from '../nfe/sign.js';
+import { validateNfe } from '../nfe/validate-xsd.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderInterpreterService } from './order-interpreter.service.js';
 
 // What every order response includes
 const withDetails = { customer: true, items: { include: { product: true, lot: true } } } as const;
+type OrderWithDetails = Prisma.OrderGetPayload<{ include: typeof withDetails }>;
 
 @Injectable()
 export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly interpreter: OrderInterpreterService,
-    @Inject(NFE_GENERATOR) private readonly nfe: NfeGenerator,  
+    @Inject(ISSUER) private readonly issuer: Issuer,
   ) {}
 
   async createDraft(text: string, channel: Channel) {
@@ -57,7 +61,7 @@ export class OrdersService {
     });
   }
 
-  // Approve = take the stock + create the invoice, all or nothing (BR-11)
+  // Approve = take the stock + issue the NF-e + create the invoice, all or nothing (BR-11, BR-24)
   async approve(orderId: number) {
     try {
       return await this.prisma.$transaction(
@@ -66,7 +70,8 @@ export class OrdersService {
           if (!order) throw new NotFoundException(`Order ${orderId} not found`);
 
           // BR-14: ready to approve
-          if (order.customerId === null) throw new UnprocessableEntityException('Order has no customer: pick one before approving');
+          const customer = order.customer;
+          if (!customer) throw new UnprocessableEntityException('Order has no customer: pick one before approving');
           if (order.items.length === 0) throw new UnprocessableEntityException('Order has no items');
 
           // BR-13: only changes if it is still a DRAFT
@@ -91,8 +96,22 @@ export class OrdersService {
           const last = await tx.invoice.aggregate({ where: { series }, _max: { number: true } });
           const number = (last._max.number ?? 0) + 1;
 
-          const nfe = await this.nfe.generate({ series, number, order });
-          return tx.invoice.create({ data: { series, number, accessKey: nfe.accessKey, xml: nfe.xml, orderId } });
+          // BR-24: build → sign → validate → issue. Any failure rolls back the whole approval.
+          const signed = await signNfe(await buildNfeXml(toNfeData(number, customer, order.items)));
+
+          const xsd = await validateNfe(signed);
+          if (!xsd.valid) {
+            throw new UnprocessableEntityException({ message: 'NF-e XML failed the official XSD', errors: xsd.errors });
+          }
+
+          const issued = await this.issuer.issue(signed);
+          const accessKey = accessKeyOf(signed);
+          if (!issued.authorized || !issued.protocol || !accessKey) throw new UnprocessableEntityException(issued.reason);
+
+          // BR-25: the invoice keeps the nfeProc (NF-e + protocol), not the bare NF-e
+          return tx.invoice.create({
+            data: { series, number, accessKey, xml: issued.xmlProc, protocol: issued.protocol, orderId },
+          });
         },
         { timeout: 15000 },
       );
@@ -104,7 +123,7 @@ export class OrdersService {
       throw error;
     }
   }
-  
+
   // BR-8: price from the message, else last approved price for this customer, else list price (with a question)
   private async resolvePrice(customerId: number | null, product: Product, stated: number | null, questions: string[]) {
     if (stated !== null) return stated;
@@ -120,4 +139,23 @@ export class OrdersService {
     questions.push(`Sem histórico de preço para ${product.code}: usado o preço de tabela.`);
     return product.basePrice;
   }
+}
+
+// Order from the database → the data the NF-e builder needs
+function toNfeData(
+  number: number,
+  customer: NonNullable<OrderWithDetails['customer']>,
+  items: OrderWithDetails['items'],
+): NfeData {
+  return {
+    number,
+    customer: {
+      cnpj: customer.cnpj, name: customer.name, ie: null,
+      state: customer.state, city: customer.city, cityCode: customer.cityCode,
+    },
+    items: items.map((i) => ({
+      code: i.product.code, name: i.product.name, ncm: i.product.ncm, unit: i.product.unit,
+      quantity: i.quantity, unitPrice: Number(i.unitPrice), lot: i.lot?.code ?? null,
+    })),
+  };
 }

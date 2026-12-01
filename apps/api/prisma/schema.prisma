@@ -26,6 +26,10 @@ enum OrderStatus {
   REJECTED
 }
 
+enum InvoiceStatus {
+  SIMULATED_AUTHORIZED
+}
+
 model Customer {
   id        Int      @id @default(autoincrement())
   name      String
@@ -87,14 +91,16 @@ model OrderItem {
 }
 
 model Invoice {
-  id        Int      @id @default(autoincrement())
-  series    Int      @default(1)
+  id        Int           @id @default(autoincrement())
+  series    Int           @default(1)
   number    Int
-  accessKey String   @unique @db.Char(44)
+  accessKey String        @unique @db.Char(44)
   xml       String
-  orderId   Int      @unique
-  order     Order    @relation(fields: [orderId], references: [id])
-  issuedAt  DateTime @default(now())
+  protocol  String
+  status    InvoiceStatus @default(SIMULATED_AUTHORIZED)
+  orderId   Int           @unique
+  order     Order         @relation(fields: [orderId], references: [id])
+  issuedAt  DateTime      @default(now())
 
   @@unique([series, number])
 }

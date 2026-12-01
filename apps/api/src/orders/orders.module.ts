@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
+import { ISSUER, SimulatedIssuer } from '../nfe/issuer.js';
 import { createModel, LLM } from './model.js';
 import { OrderInterpreterService } from './order-interpreter.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrdersService } from './orders.service.js';
-import { NFE_GENERATOR } from '../invoices/nfe-generator.js';
-import { PendingNfeGenerator } from '../invoices/pending-nfe-generator.js';
 
 @Module({
   controllers: [OrdersController],
@@ -12,7 +11,7 @@ import { PendingNfeGenerator } from '../invoices/pending-nfe-generator.js';
     OrdersService,
     OrderInterpreterService,
     { provide: LLM, useFactory: createModel },
-    { provide: NFE_GENERATOR, useClass: PendingNfeGenerator },
+    { provide: ISSUER, useClass: SimulatedIssuer }, // BR-23: swap this line for a real issuer
   ],
 })
 export class OrdersModule {}
