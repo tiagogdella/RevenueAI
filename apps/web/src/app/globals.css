@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+/* Light theme only: colors come from the Tailwind classes in the components */
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
