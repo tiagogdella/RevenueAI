@@ -1,5 +1,7 @@
 # RevenueAI
 
+[![CI](https://github.com/tiagogdella/RevenueAI/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagogdella/RevenueAI/actions/workflows/ci.yml)
+
 An AI agent that turns customer orders (WhatsApp, e-mail, spreadsheet) into ready-to-approve NF-e invoices for a rice mill, so nobody has to retype anything into the ERP.
 
 ## The problem
