@@ -6,6 +6,8 @@ import { signNfe } from '../nfe/sign.js';
 import { validateNfe } from '../nfe/validate-xsd.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderInterpreterService } from './order-interpreter.service.js';
+import { generateDanfe } from '../nfe/danfe.js';
+import { PREVIEW_NOTE, previewProc } from '../nfe/preview.js';
 
 // What every order response includes
 const withDetails = { customer: true, items: { include: { product: true, lot: true } } } as const;
@@ -59,6 +61,21 @@ export class OrdersService {
       orderBy: { id: 'desc' },
       include: withDetails,
     });
+  }
+
+  // BR-31: read only. No transaction, no stock, no invoice number, no issuer.
+  async previewDanfe(orderId: number): Promise<Buffer> {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: withDetails });
+    if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+    if (order.status !== OrderStatus.DRAFT) {
+      throw new ConflictException('Only drafts have a preview: use the invoice DANFE');
+    }
+    if (!order.customer) throw new UnprocessableEntityException('Order has no customer: pick one before previewing'); // BR-34
+    if (order.items.length === 0) throw new UnprocessableEntityException('Order has no items');
+
+    // BR-33: same builder and tax rules as approval. Number 0 until approval assigns the real one.
+    const xml = await buildNfeXml(toNfeData(0, order.customer, order.items), new Date(), PREVIEW_NOTE);
+    return generateDanfe(previewProc(xml));
   }
 
   // Approve = take the stock + issue the NF-e + create the invoice, all or nothing (BR-11, BR-24)

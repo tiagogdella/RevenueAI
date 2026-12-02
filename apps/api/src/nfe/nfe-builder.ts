@@ -11,7 +11,7 @@ export type NfeData = {
 const r2 = (n: number) => Math.round(n * 100) / 100; // money: 2 decimals
 
 // Builds the NF-e 4.00 XML (not signed yet) from an approved order
-export async function buildNfeXml(d: NfeData, now = new Date()): Promise<string> {
+export async function buildNfeXml(d: NfeData, now = new Date(), additionalInfo?: string): Promise<string> {
   const nfe = new Make();
   nfe.tagInfNFe({ Id: null, versao: '4.00' });
 
@@ -81,5 +81,8 @@ export async function buildNfeXml(d: NfeData, now = new Date()): Promise<string>
   const vNF = r2(d.items.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0));
   nfe.tagDetPag([{ indPag: 1, tPag: '15', vPag: vNF.toFixed(2) }]); // 15 = boleto, on credit
 
+  // Free text printed in "Informações complementares" (used by the preview)
+  if (additionalInfo) nfe.tagInfAdic({ infCpl: additionalInfo });
+    
   return nfe.xml();
 }

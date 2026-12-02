@@ -256,15 +256,28 @@ function DraftCard({ draft, busy, onApprove }: { draft: Draft; busy: boolean; on
           </ul>
         )}
 
-        {/* BR-28: no customer, no approval */}
-        <button
-          onClick={() => onApprove(draft.id)}
-          disabled={busy || !draft.customer}
-          title={draft.customer ? undefined : 'Identifique o cliente antes de aprovar'}
-          className="rounded bg-green-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Aprovar e emitir NF-e
-        </button>
+        {/* BR-28, BR-34: no customer, no preview and no approval */}
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={draft.customer ? `${API}/orders/${draft.id}/preview-danfe` : undefined}
+            target="_blank"
+            rel="noreferrer"
+            aria-disabled={!draft.customer}
+            className={`rounded border border-zinc-300 px-4 py-2 font-medium ${
+              draft.customer ? 'hover:bg-zinc-100' : 'pointer-events-none opacity-50'
+            }`}
+          >
+            Ver prévia da NF-e
+          </a>
+          <button
+            onClick={() => onApprove(draft.id)}
+            disabled={busy || !draft.customer}
+            title={draft.customer ? undefined : 'Identifique o cliente antes de aprovar'}
+            className="rounded bg-green-700 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Aprovar e emitir NF-e
+          </button>
+        </div>
       </div>
     </article>
   );

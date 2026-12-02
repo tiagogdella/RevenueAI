@@ -121,3 +121,23 @@ describe('POST /orders/:id/approve', () => {
     expect(await balance()).toBe(100);
   });
 });
+
+describe('GET /orders/:id/preview-danfe', () => {
+  it('returns a PDF and changes nothing (BR-31)', async () => {
+    const id = await createDraft(40);
+
+    const res = await api().get(`/orders/${id}/preview-danfe`).expect(200);
+
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect((res.body as Buffer).subarray(0, 4).toString()).toBe('%PDF'); // binary body: Supertest returns a Buffer for PDFs
+    expect(await balance()).toBe(100);
+    expect(await prisma.invoice.count()).toBe(0);
+    expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('DRAFT');
+  });
+
+  it('needs a customer (BR-34)', async () => {
+    const id = await createDraft(40, false);
+
+    await api().get(`/orders/${id}/preview-danfe`).expect(422);
+  });
+});

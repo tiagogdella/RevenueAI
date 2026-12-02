@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Param, ParseIntPipe } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Param, ParseIntPipe, StreamableFile } from '@nestjs/common';
 import { z } from 'zod';
 import { Channel } from '../generated/prisma/client.js';
 import { OrderInterpreterService } from './order-interpreter.service.js';
@@ -26,6 +26,12 @@ export class OrdersController {
   @Get('drafts')
   drafts() {
     return this.orders.listDrafts();
+  }
+
+  @Get(':id/preview-danfe')
+  async previewDanfe(@Param('id', ParseIntPipe) id: number) {
+    const pdf = await this.orders.previewDanfe(id);
+    return new StreamableFile(pdf, { type: 'application/pdf', disposition: `inline; filename="previa-pedido-${id}.pdf"` });
   }
 
   @Post(':id/approve')
