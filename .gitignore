@@ -1,0 +1,6 @@
+# Secrets: never committed, in any folder
+.env
+.env.*
+*.pfx
+*.key
+certs/

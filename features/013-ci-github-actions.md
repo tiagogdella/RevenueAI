@@ -1,6 +1,6 @@
 # 013: CI on GitHub Actions
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -56,12 +56,12 @@ On every push and pull request, GitHub checks the whole project: lint, types, un
 
 ## Acceptance criteria
 
-- [ ] Locally, the full sequence passes in order:
+- [x] Locally, the full sequence passes in order:
   - in `apps/api`: `npm ci`, `prisma generate`, `migrate deploy`, lint, typecheck, test, test:e2e, build;
   - in `apps/web`: `npm ci`, lint, build.
-- [ ] After pushing, the **Actions** tab shows the `api` and `web` jobs **green**.
-- [ ] Breaking a test on purpose turns the `api` job **red**, and fixing it turns it green again. Do this on a throwaway branch, so `main` never gets a broken commit.
-- [ ] The README shows the CI badge.
+- [x] After pushing, the **Actions** tab shows the `api` and `web` jobs **green**.
+- [x] Breaking a test on purpose turns the `api` job **red**, and fixing it turns it green again. Do this on a throwaway branch, so `main` never gets a broken commit.
+- [x] The README shows the CI badge.
 
 ## Notes
 
