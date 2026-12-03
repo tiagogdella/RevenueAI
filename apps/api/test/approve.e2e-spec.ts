@@ -120,6 +120,26 @@ describe('POST /orders/:id/approve', () => {
     expect((await prisma.order.findUniqueOrThrow({ where: { id } })).status).toBe('DRAFT');
     expect(await balance()).toBe(100);
   });
+
+  it('downloads the XML as <access key>-procNFe.xml (BR-38, BR-39)', async () => {
+    const id = await createDraft(40);
+    const invoice = (await api().post(`/orders/${id}/approve`).expect(201)).body;
+
+    const res = await api()
+      .get(`/invoices/${invoice.id}/xml`)
+      .buffer(true)
+      .parse((r, done) => { // read the body as text whatever the content type
+        let data = '';
+        r.on('data', (chunk: Buffer) => (data += chunk.toString()));
+        r.on('end', () => done(null, data));
+      })
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toContain('attachment');
+    expect(res.headers['content-disposition']).toContain(`${invoice.accessKey}-procNFe.xml`);
+    expect(res.body).toContain('<nfeProc');
+    expect(res.body).toContain('<cStat>100</cStat>');
+  });
 });
 
 describe('GET /orders/:id/preview-danfe', () => {

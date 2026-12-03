@@ -1,4 +1,4 @@
-import { Controller, Get, Header, NotFoundException, Param, ParseIntPipe, StreamableFile } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, ParseIntPipe, StreamableFile } from '@nestjs/common';
 import { generateDanfe } from '../nfe/danfe.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -6,10 +6,14 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class InvoicesController {
   constructor(private readonly prisma: PrismaService) {}
 
+  // BR-38/39: the stored nfeProc, as a download named the way accounting systems expect
   @Get(':id/xml')
-  @Header('Content-Type', 'application/xml')
   async xml(@Param('id', ParseIntPipe) id: number) {
-    return (await this.find(id)).xml;
+    const invoice = await this.find(id);
+    return new StreamableFile(Buffer.from(invoice.xml), {
+      type: 'application/xml',
+      disposition: `attachment; filename="${invoice.accessKey}-procNFe.xml"`,
+    });
   }
 
   @Get(':id/danfe')

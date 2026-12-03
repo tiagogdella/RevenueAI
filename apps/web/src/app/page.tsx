@@ -20,7 +20,7 @@ type Draft = {
   items: Item[];
 };
 
-type Notice = { kind: 'success' | 'warning'; lines: string[]; danfeUrl?: string };
+type Notice = { kind: 'success' | 'warning'; lines: string[]; danfeUrl?: string; xmlUrl?: string };
 type Result = { ok: boolean; lines: string[] };
 
 // Portuguese message for each API status; the API's own detail goes below it (BR-29)
@@ -129,7 +129,12 @@ export default function ApprovalPage() {
       const res = await fetch(`${API}/orders/${id}/approve`, { method: 'POST' });
       if (res.ok) {
         const invoice: { id: number; number: number } = await res.json();
-        setNotice({ kind: 'success', lines: [`Nota ${invoice.number} emitida.`], danfeUrl: `${API}/invoices/${invoice.id}/danfe` });
+        setNotice({
+          kind: 'success',
+          lines: [`Nota ${invoice.number} emitida.`],
+          danfeUrl: `${API}/invoices/${invoice.id}/danfe`,
+          xmlUrl: `${API}/invoices/${invoice.id}/xml`,
+        });
       } else {
         setNotice({ kind: 'warning', lines: await errorLines(res) });
       }
@@ -201,6 +206,11 @@ export default function ApprovalPage() {
           {notice.danfeUrl && (
             <a href={notice.danfeUrl} target="_blank" rel="noreferrer" className="font-medium underline">
               Abrir DANFE
+            </a>
+          )}
+          {notice.xmlUrl && (
+            <a href={notice.xmlUrl} className="ml-4 font-medium underline">
+              Baixar XML
             </a>
           )}
         </div>

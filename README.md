@@ -4,11 +4,11 @@
 
 At a rice mill, every customer order turns into an NF-e (Brazilian electronic invoice) typed by hand, at about **15 minutes per invoice**. RevenueAI reads the order with AI and builds the invoice from the customer's history. A person checks and approves it, which takes about **2 minutes**.
 
-**Live demo:** [web app](https://revenue-ai-inky.vercel.app) · [API docs (Swagger)](https://revenueai-production-2019cb77.up.railway.app/docs)
+**Live demo:** [web app](https://revenue-ai-inky.vercel.app) · [API docs (Swagger)](https://revenueai-production-2019cb77.up.railway.app/docs) (the first load after a quiet period takes a few seconds)
 
 ![Demo: an order becomes an approved NF-e with its DANFE](docs/demo.gif)
 
-> The first request can take a few seconds: the database (Neon Free) sleeps after ~5 minutes idle. Everything is test data: fictitious customers, homologation environment, simulated SEFAZ. No real invoice is ever issued.
+> Everything in the demo is test data: fictitious customers, homologation environment, simulated SEFAZ. No real invoice is ever issued.
 
 ## The problem
 

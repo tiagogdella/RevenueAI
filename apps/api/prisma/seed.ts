@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { faker } from '@faker-js/faker/locale/pt_BR';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, Segment } from '../src/generated/prisma/client.js';
+import { Channel, OrderStatus, PrismaClient, Segment } from '../src/generated/prisma/client.js';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -50,6 +50,24 @@ const customers = [
   { name: 'CERVEJARIA PAULISTA LTDA', nickname: 'Cervejaria', city: 'São Paulo', state: 'SP', cityCode: '3550308', segment: Segment.INDUSTRY },
 ];
 
+// BR-35: orders invoiced in the ERP before RevenueAI existed. They are APPROVED and have no Invoice row.
+// BR-37: a fixed list (no faker), created after the lots, so the random data above never changes.
+// Items are [product code, quantity, negotiated price].
+const history: { customer: string; channel: Channel; date: string; text: string; items: [string, number, number][] }[] = [
+  { customer: 'MERCADO DO ZE LTDA', channel: Channel.WHATSAPP, date: '2026-10-06', text: 'bom dia, manda 40 fardos de 30 e 20 fardos de 10', items: [['ARZ-T1-FD30', 40, 152], ['ARZ-T1-FD10', 20, 54]] },
+  { customer: 'MERCADO DO ZE LTDA', channel: Channel.WHATSAPP, date: '2026-11-10', text: 'manda mais 30 fardos de 30, mesmo preço', items: [['ARZ-T1-FD30', 30, 152]] },
+  { customer: 'ZE CARLOS COMERCIO DE ALIMENTOS LTDA', channel: Channel.WHATSAPP, date: '2026-10-14', text: 'Zé Carlos aqui, preciso de 50 sacos de 50 a 228', items: [['ARZ-T1-SC50', 50, 228]] },
+  { customer: 'SUPERMERCADO BOA COMPRA LTDA', channel: Channel.EMAIL, date: '2026-10-20', text: 'Pedido: 100 pacotes de 5kg e 200 pacotes de 1kg', items: [['ARZ-T1-5KG', 100, 26.8], ['ARZ-T1-1KG', 200, 5.75]] },
+  { customer: 'ATACADAO SUL DISTRIBUIDORA LTDA', channel: Channel.SPREADSHEET, date: '2026-10-22', text: 'Atacadão Sul: 80 fardos parboilizado 6x5', items: [['ARZ-PB-FD30', 80, 160]] },
+  { customer: 'ATACADAO SUL DISTRIBUIDORA LTDA', channel: Channel.SPREADSHEET, date: '2026-11-19', text: 'Atacadão Sul: 60 sacos de 60', items: [['ARZ-T1-SC60', 60, 272]] },
+  { customer: 'RACOES SANTA MARIA LTDA', channel: Channel.WHATSAPP, date: '2026-10-09', text: 'manda 5 toneladas de farelo a granel', items: [['FARELO-GRANEL', 5000, 1.05]] },
+  { customer: 'RACOES SANTA MARIA LTDA', channel: Channel.WHATSAPP, date: '2026-11-05', text: '120 sacos de farelo e 40 de quirera', items: [['FARELO-SC40', 120, 46.5], ['QUIRERA-SC50', 40, 92]] },
+  { customer: 'DISTRIBUIDORA LITORAL CATARINENSE LTDA', channel: Channel.EMAIL, date: '2026-10-28', text: 'Segue pedido: 70 fardos de 30 e 30 sacos de 25 tipo 2', items: [['ARZ-T1-FD30', 70, 155], ['ARZ-T2-SC25', 30, 107]] },
+  { customer: 'EMPORIO CURITIBANO LTDA', channel: Channel.EMAIL, date: '2026-11-03', text: '25 fardos de parboilizado e 50 pacotes de 1kg', items: [['ARZ-PB-FD30', 25, 163], ['ARZ-T1-1KG', 50, 5.9]] },
+  { customer: 'CERVEJARIA PAULISTA LTDA', channel: Channel.EMAIL, date: '2026-10-15', text: 'Precisamos de 8 toneladas de arroz a granel para a produção', items: [['ARZ-GRANEL', 8000, 4.25]] },
+  { customer: 'CERVEJARIA PAULISTA LTDA', channel: Channel.EMAIL, date: '2026-11-24', text: '200 sacos de quirera, por favor', items: [['QUIRERA-SC50', 200, 91]] },
+];
+
 async function main() {
   // Wipe everything and restart ids at 1, so every run produces the same ids
   await prisma.$executeRaw`TRUNCATE "OrderItem", "Invoice", "Order", "Lot", "Product", "Customer" RESTART IDENTITY CASCADE`;
@@ -82,7 +100,30 @@ async function main() {
     }
   }
 
-  console.log(`seed: ${customers.length} customers, ${products.length} products, ${lotSeq} lots`);
+    // BR-36: history never takes stock; the balances above are already the current stock
+  for (const h of history) {
+    const customer = await prisma.customer.findFirstOrThrow({ where: { name: h.customer } });
+    const items = [];
+    for (const [code, quantity, unitPrice] of h.items) {
+      const product = await prisma.product.findUniqueOrThrow({
+        where: { code },
+        include: { lots: { orderBy: { id: 'asc' }, take: 1 } },
+      });
+      items.push({ productId: product.id, lotId: product.lots[0].id, quantity, unitPrice });
+    }
+    await prisma.order.create({
+      data: {
+        channel: h.channel,
+        status: OrderStatus.APPROVED,
+        originalText: h.text,
+        customerId: customer.id,
+        createdAt: new Date(h.date),
+        items: { create: items },
+      },
+    });
+  }
+
+  console.log(`seed: ${customers.length} customers, ${products.length} products, ${lotSeq} lots, ${history.length} orders`);
 }
 
 main()
