@@ -4,6 +4,16 @@
 
 An AI agent that turns customer orders (WhatsApp, e-mail, spreadsheet) into ready-to-approve NF-e invoices for a rice mill, so nobody has to retype anything into the ERP.
 
+## Live demo
+
+| | Link |
+|---|---|
+| Web app | https://revenue-ai-inky.vercel.app |
+| API docs (Swagger) | https://revenueai-production-2019cb77.up.railway.app/docs |
+
+- **The first request can take a few seconds.** The database (Neon Free) sleeps after ~5 minutes idle and wakes up on the next request.
+- **Test data only.** Customers and products are fictitious, NF-e runs in homologation with a fictitious emitter, and SEFAZ is simulated ([ADR 002](docs/adr/002-simulated-issuer.md)). No real invoice is ever issued.
+
 ## The problem
 
 At a mid-sized rice mill, every sale of **rice** or **rice bran** needs an NF-e (Brazilian electronic invoice). Today a billing clerk builds each one by hand.

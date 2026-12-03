@@ -1,6 +1,6 @@
 # 014: Deploy (Neon, Railway, Vercel)
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -70,11 +70,11 @@ A public link where anyone can see the system working end to end: the web screen
 
 **Production:**
 
-- [ ] `https://<app>.up.railway.app/health` returns `{"ok":true}`, and `/docs` opens Swagger.
-- [ ] The Vercel URL opens the screen and lists the drafts, with no CORS error.
-- [ ] From the Vercel URL, an order is approved, its DANFE opens, and the invoice is in the Neon database.
-- [ ] `git ls-files` lists no `.env`, `.pfx` or `.key`.
-- [ ] The README has the live links and the cold-start note.
+- [x] `https://<app>.up.railway.app/health` returns `{"ok":true}`, and `/docs` opens Swagger.
+- [x] The Vercel URL opens the screen and lists the drafts, with no CORS error.
+- [x] From the Vercel URL, an order is approved, its DANFE opens, and the invoice is in the Neon database.
+- [x] `git ls-files` lists no `.env`, `.pfx` or `.key`.
+- [x] The README has the live links and the cold-start note.
 
 ## Notes
 
@@ -84,3 +84,8 @@ A public link where anyone can see the system working end to end: the web screen
 - An OpenSSL error on approval inside the container means the image is missing the `openssl` package.
 - If a `.pfx` or `.env` is ever committed, rotate it: generate a new certificate or key. Even test secrets get rotated, to build the habit.
 - Railway has no South America region. Pick the closest one (US East).
+- **Railway built with Railpack instead of the Dockerfile** ("No start command detected"): the Root Directory was not set, so Railway looked at the repo root. Set it to `apps/api`.
+- **`NEXT_PUBLIC_API_URL` without `https://`** makes the browser treat it as a path on the Vercel site (404 on `vercel.app/<railway-host>/orders`).
+- **Vercel won't save a `NEXT_PUBLIC_` variable marked Sensitive.** The API URL is public anyway, so store it as a plain (Config) variable.
+- **`WEB_ORIGIN` with a trailing slash breaks CORS:** the browser compares origins character by character.
+- **Seeding from a network that blocks port 5432:** seed a temporary local database, export its data with `pg_dump --data-only --inserts`, and run it in Neon's SQL Editor (it works over HTTPS). Insert in foreign-key order: Customer, Product, Lot.
