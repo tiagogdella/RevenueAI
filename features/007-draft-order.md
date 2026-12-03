@@ -1,6 +1,6 @@
 # 007: Draft order (`POST /orders`, `GET /orders/drafts`)
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -67,14 +67,14 @@ Turn a customer message into a **draft order** saved in the database. The draft 
 
 Automated: Supertest against the `billing_test` database, with a fake model (spec 008 sets up the test infrastructure).
 
-- [ ] *(BR-6)* Given lots A (balance 100, expires in March) and B (balance 100, expires in January), when a draft for 40 units is created, then the item uses lot B.
-- [ ] *(BR-6)* Given the lot that expires first has balance 0, then the draft skips it.
-- [ ] *(BR-7)* Given no lot has 40 units, then the item has `lotId = null` and `questions` explains it.
-- [ ] *(BR-8)* Given the message has no price and the customer has an approved order for that product at 150, then `unitPrice = 150`.
-- [ ] *(BR-8)* Given no price and no history, then `unitPrice` is the base price and a question is added.
-- [ ] *(BR-9)* After creating a draft, every lot balance is unchanged.
-- [ ] Given the model fails, then I get 502 and the number of orders in the database is unchanged.
-- [ ] `GET /orders/drafts` returns only `DRAFT` orders.
+- [x] *(BR-6)* Given lots A (balance 100, expires in March) and B (balance 100, expires in January), when a draft for 40 units is created, then the item uses lot B.
+- [x] *(BR-6)* Given the lot that expires first has balance 0, then the draft skips it.
+- [x] *(BR-7)* Given no lot has 40 units, then the item has `lotId = null` and `questions` explains it.
+- [x] *(BR-8)* Given the message has no price and the customer has an approved order for that product at 150, then `unitPrice = 150`.
+- [x] *(BR-8)* Given no price and no history, then `unitPrice` is the base price and a question is added.
+- [x] *(BR-9)* After creating a draft, every lot balance is unchanged.
+- [x] Given the model fails, then I get 502 and the number of orders in the database is unchanged.
+- [x] `GET /orders/drafts` returns only `DRAFT` orders.
 
 ## Notes
 

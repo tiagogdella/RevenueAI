@@ -1,6 +1,6 @@
 # 005: AI reads the order (`POST /orders/interpret`)
 
-**Status:** In progress
+**Status:** Done
 
 ## Goal
 
@@ -84,9 +84,9 @@ orders.module.ts             new: { provide: LLM, useFactory: createModel }; Ord
 
 **Automated** (Vitest with a fake model, no network):
 
-- [ ] Given body `{"text":"x"}`, when I call `POST /orders/interpret`, then I get 400 and the model is never called.
-- [ ] *(BR-1)* Given the model returns a `customerId` or `productCode` that is not in the database, when the order is interpreted, then that field becomes `null` and a sentence is added to `questions`.
-- [ ] Given the model throws an error, when I call the endpoint, then I get 502, not 500.
+- [x] Given body `{"text":"x"}`, when I call `POST /orders/interpret`, then I get 400 and the model is never called.
+- [x] *(BR-1)* Given the model returns a `customerId` or `productCode` that is not in the database, when the order is interpreted, then that field becomes `null` and a sentence is added to `questions`.
+- [x] Given the model throws an error, when I call the endpoint, then I get 502, not 500.
 
 **Manual** (real model, verified with curl; the eval step automates these later):
 
